@@ -203,6 +203,7 @@ export default class Hub extends Component {
 			const card = new GameCard({
 				game,
 				exposure: this.exposure,
+				tv: !!this.hubInfo.tv,
 				onChanged: () => this.refresh(),
 				admin: this.options.admin,
 				onLogs: logsDialog,

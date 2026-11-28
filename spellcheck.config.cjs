@@ -9,6 +9,8 @@ module.exports = {
 		'ip',
 		'lan',
 		'loopback',
+		'tv',
+		'unref',
 		'minmax',
 		'paude', 'keepalive', 'tnp', 'dport',
 		'nosniff',

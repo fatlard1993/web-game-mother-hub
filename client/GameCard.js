@@ -1,6 +1,6 @@
 import { Button, Card, Code, Component, Dialog, Elem, Link, Notify, styled } from '@vanilla-bean/components';
 
-import { editGame, failure, gameAction } from './api';
+import { editGame, failure, gameAction, watchOnTv } from './api';
 import { capitalize, exposureState, gameState, reportChips } from './gameState';
 
 const LIGHTS = {
@@ -207,6 +207,31 @@ const StyledCard = styled(
 			padding-inline: 0;
 		}
 
+		.rooms {
+			display: flex;
+			flex-direction: column;
+			gap: ${space.xs};
+		}
+
+		.rooms:empty {
+			display: none;
+		}
+
+		.room {
+			display: flex;
+			align-items: center;
+			gap: ${space.sm};
+			font-size: ${fontSize.sm};
+		}
+
+		.room .room-name {
+			flex: 1;
+			min-width: 0;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+
 		.row {
 			display: flex;
 			align-items: center;
@@ -270,6 +295,7 @@ export default class GameCard extends StyledCard {
 		game: {},
 		admin: {},
 		exposure: {},
+		tv: {},
 		onChanged: {},
 		onSettings: {},
 		onLogs: {},
@@ -303,8 +329,62 @@ export default class GameCard extends StyledCard {
 		onChanged?.();
 	}
 
+	async watchOnTv(room) {
+		const { game } = this.options;
+		const response = await watchOnTv(game.id, room.id);
+
+		new Notify(
+			response.ok
+				? { intent: 'success', content: `${room.name} is on the TV` }
+				: { intent: 'danger', content: `Couldn't put ${room.name} on the TV: ${await failure(response)}` },
+		);
+	}
+
+	// Each room going, with where to watch it: here, or on the TV. Redrawn only when the rooms change, so a poll never
+	// replaces a button about to be pressed.
+	showRooms(rooms = []) {
+		const signature = JSON.stringify(rooms);
+
+		if (signature === this.roomsSignature) return;
+
+		this.roomsSignature = signature;
+		this.rooms.elem.replaceChildren(
+			...rooms.map(
+				room =>
+					new Elem({
+						addClass: 'room',
+						append: [
+							new Elem({ tag: 'span', addClass: 'room-name', textContent: room.name, title: room.name }),
+							new Elem({
+								tag: 'span',
+								addClass: 'muted',
+								textContent: `${room.players} ${room.players === 1 ? 'player' : 'players'}`,
+							}),
+							room.watch?.startsWith('#') &&
+								new Link({
+									href: new URL(room.watch, this.lanUrl).href,
+									target: '_blank',
+									variant: 'button',
+									icon: 'eye',
+									textContent: 'Watch',
+								}),
+							room.watch?.startsWith('#') &&
+								this.options.tv &&
+								new Button({
+									icon: 'tv',
+									textContent: 'On the TV',
+									tooltip: `Watch ${room.name} on the TV`,
+									onPointerPress: () => this.watchOnTv(room),
+								}),
+						].filter(Boolean),
+					}).elem,
+			),
+		);
+	}
+
 	// Live numbers change every poll; they're redrawn here alone, not the whole card under a pointer about to press it
 	showReport(report) {
+		this.showRooms(report?.rooms);
 		this.metrics.elem.replaceChildren(
 			...reportChips(report).map(
 				chip =>
@@ -327,6 +407,8 @@ export default class GameCard extends StyledCard {
 		const on = game.unit.active || game.unit.state === 'auto-restart';
 		// Its name on the LAN when dotfiles' lan-names gave it one, else this machine's address and its port
 		const lanUrl = game.lanUrl ?? `http://${location.hostname}:${game.port}`;
+
+		this.lanUrl = lanUrl;
 		const lanLabel = game.lanUrl ? new URL(game.lanUrl).host : `:${game.port}`;
 
 		this.elem.style.setProperty('--game-color', game.look.color);
@@ -375,6 +457,7 @@ export default class GameCard extends StyledCard {
 			new Elem({ appendTo: body, tag: 'p', addClass: 'blurb', textContent: about.blurb, title: about.blurb });
 
 		this.metrics = new Elem({ appendTo: body, addClass: 'metrics' });
+		this.rooms = new Elem({ appendTo: body, addClass: 'rooms' });
 		this.showReport(game.report);
 
 		// A player's card ends here: somewhere to play it, where it's shared while it's open to the internet, and what

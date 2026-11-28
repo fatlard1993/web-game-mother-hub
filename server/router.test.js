@@ -212,3 +212,46 @@ test("a game's files are served sandboxed, and an id like __proto__ is just no g
 	expect(response.headers.get('content-security-policy')).toContain('sandbox');
 	expect(response.headers.get('x-content-type-options')).toBe('nosniff');
 });
+
+describe('the TV', () => {
+	const tvSetup = async ({ command = 'browser' } = {}) => {
+		const auth = await createAuth({ db: db(), password: 'hunter2' });
+		const opened = [];
+		const hub = {
+			hub: () => ({ exposure: {}, shots: false }),
+			get: async () => ({
+				name: 'Cards',
+				port: 8000,
+				lanUrl: 'https://cards.home',
+				report: { rooms: [{ id: 'abc', name: 'Friday', watch: '#/watch/abc' }] },
+			}),
+		};
+		const tv = { configured: !!command, open: async url => opened.push(url) };
+
+		return { router: createRouter({ hub, auth, projectsRoot: '/nowhere', tv }), opened };
+	};
+
+	const watch = (router, room) =>
+		router(
+			new Request('http://hub/api/games/cards/tv', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ room }),
+			}),
+		);
+
+	test("anyone on the LAN can put a room on the TV, and the hub says whether there's one", async () => {
+		const { router, opened } = await tvSetup();
+
+		expect((await (await router(new Request('http://hub/api/hub'))).json()).tv).toBe(true);
+		expect((await watch(router, 'abc')).status).toBe(204);
+		expect(opened).toEqual(['https://cards.home/#/watch/abc']);
+	});
+
+	test("a room that isn't going puts nothing on it", async () => {
+		const { router, opened } = await tvSetup();
+
+		expect((await watch(router, 'gone')).status).toBe(404);
+		expect(opened).toEqual([]);
+	});
+});

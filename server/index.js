@@ -14,6 +14,7 @@ import { createPaude } from './paude';
 import { createRouter } from './router';
 import { run } from './run';
 import { createShots } from './shots';
+import { createTv } from './tv';
 import { createUnits } from './units';
 
 handleExit();
@@ -78,6 +79,11 @@ const { options } = new Argi({
 			description: 'When, each night (HH:MM), the games set to update themselves are updated',
 		},
 		slots: { type: 'number', defaultValue: 8, description: 'How many games can be exposed at once' },
+		tv: {
+			type: 'string',
+			defaultValue: env.MOTHER_HUB_TV,
+			description: "What opens a page on the TV, its {url} the page's (off without it)",
+		},
 	},
 });
 
@@ -191,7 +197,13 @@ if (!LEEWAYS.includes(onCrash)) throw new Error(`MOTHER_HUB_ON_CRASH is ${LEEWAY
 await serve({
 	hostname: options.host,
 	port: options.port,
-	router: createRouter({ hub, auth, projectsRoot: options.projects, pageRoot: path.join(hubDir, 'client/build') }),
+	router: createRouter({
+		hub,
+		auth,
+		projectsRoot: options.projects,
+		pageRoot: path.join(hubDir, 'client/build'),
+		tv: createTv({ command: options.tv }),
+	}),
 });
 
 // A minute after starting, every game is fetched so its card's counts are right, but nothing's updated: that's the

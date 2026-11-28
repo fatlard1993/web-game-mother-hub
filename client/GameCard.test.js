@@ -39,3 +39,49 @@ test("a game's action the hub refuses says what failed, and why", async () => {
 
 	card.destroy();
 });
+
+test("a game's rooms are on its card, each to watch here, and on the TV when there's one", async () => {
+	const posted = [];
+
+	globalThis.fetch = mock(async (url, { body }) => {
+		posted.push([url, JSON.parse(body)]);
+
+		return new Response(null, { status: 204 });
+	});
+
+	const game = {
+		id: 'cards',
+		name: 'Cards',
+		unit: { active: true, state: 'active' },
+		health: { ok: true },
+		look: { color: '#888' },
+		about: {},
+		port: 8000,
+		lanUrl: 'https://cards.home',
+		report: {
+			connections: 1,
+			rooms: [
+				{ id: 'abc', name: 'Friday', players: 1, watch: '#/watch/abc' },
+				{ id: 'def', name: 'Unwatchable', players: 2, watch: null },
+			],
+		},
+	};
+	const card = new GameCard({ game, tv: true, appendTo: document.body });
+	const [friday, unwatchable] = card.elem.querySelectorAll('.room');
+
+	expect(friday.textContent).toContain('Friday');
+	expect(friday.textContent).toContain('1 player');
+	expect(friday.querySelector('a').href).toBe('https://cards.home/#/watch/abc');
+	expect(unwatchable.textContent).toContain('2 players');
+	expect(unwatchable.querySelector('a, button')).toBeNull();
+
+	await card.watchOnTv(game.report.rooms[0]);
+	expect(posted).toEqual([['/api/games/cards/tv', { room: 'abc' }]]);
+
+	card.destroy();
+
+	const noTv = new GameCard({ game, appendTo: document.body });
+
+	expect(noTv.elem.querySelector('.room').textContent).not.toContain('On the TV');
+	noTv.destroy();
+});

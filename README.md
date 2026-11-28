@@ -6,7 +6,7 @@ Games run on the htpc. Opening one to the internet carries it out through the VP
 
 ## Who can do what
 
-Anyone on the LAN finds the games without logging in: each one's card, whether it's up, who's playing, a **Play** link, its About page, and, while it's open to the internet, its public address to share. Running them takes the admin (the **Admin** button and the password): turning them on and off, restarting, updating, resetting, opening them to the internet, their settings and logs, adding and forgetting games, and choosing covers. The server enforces it: a player's view of a game carries no folders, save files, git state or command output, and every change asks for the admin. `MOTHER_HUB_TOKEN`, sent as a bearer header, is the admin too: it's what paude hosts with, and it can do everything the password can.
+Anyone on the LAN finds the games without logging in: each one's card, whether it's up, who's playing, a **Play** link, its rooms to watch here or on the TV, its About page, and, while it's open to the internet, its public address to share. Running them takes the admin (the **Admin** button and the password): turning them on and off, restarting, updating, resetting, opening them to the internet, their settings and logs, adding and forgetting games, and choosing covers. The server enforces it: a player's view of a game carries no folders, save files, git state or command output, and every change asks for the admin. `MOTHER_HUB_TOKEN`, sent as a bearer header, is the admin too: it's what paude hosts with, and it can do everything the password can.
 
 ## Setup
 
@@ -31,6 +31,7 @@ The hub lives on the htpc beside the games, and [dotfiles](https://github.com/fa
 | `MOTHER_HUB_PAUDE_URL` |  | `http://127.0.0.1:8044` | the paude crash sessions start in, on this machine |
 | `MOTHER_HUB_PAUDE_TOKEN_FILE` |  | `~/.paude/local-token` | its owner token (or `MOTHER_HUB_PAUDE_TOKEN`, the token itself) |
 | `MOTHER_HUB_PAUDE_BROWSER_URL` |  |  | paude as a browser reaches it, for the card's link to the session |
+| `MOTHER_HUB_TV` | `--tv` |  | the command that opens a page on the TV, its `{url}` the page's (see The TV) |
 |  | `--database` | `~/.web-game-mother-hub.json` | the games and their settings |
 |  | `--projects` | `~/Projects` | where the games are, as `bun-server@` runs them |
 |  | `--slots` | `8` | how many games can be open to the internet at once |
@@ -74,7 +75,21 @@ A game says how it looks and how it's doing itself; the hub only reads it.
 - **Its look** comes from its web manifest (`client/manifest.json`), as a browser reads it: `name` for the card's title, `theme_color` for the card's color, and the biggest of its `icons` for the tile. Failing those, the page's `<title>`, `<meta name="theme-color">` and icon link. A game with no color of its own gets a steady one made from its name. The title follows the manifest as it changes, unless the game is renamed in its settings here.
 - **What it is** comes from its README: the first paragraph of prose under the title is the card's blurb, and the pictures it shows are the card's cover and the gallery on its **About** page (the book), each captioned by its alt text, with the whole README below. The cover is the first picture captioned "Play: ..." (how the house READMEs caption gameplay), else the first that isn't a logo; any other picture can be made the cover from the gallery. Only pictures inside the game's folder are served, and links into the repo keep their words but not their target.
 - **How it looks now** is the hub's own picture: each time a game starts, restarts, updates or resets, the hub opens it in headless Chrome and keeps a picture of it, last in the gallery. A game whose README shows no pictures gets it as its cover, and **Take a picture now** on the About page takes a fresh one. Chrome is found on the PATH (`google-chrome`, `chromium`), or named by `CHROME`; without one there are no live pictures, and nothing else changes.
-- **Its numbers** come from `GET /.well-known/web-game`, which every game on [web-game-framework](https://github.com/fatlard1993/web-game-framework) answers: how many have it open right now, the games going and the players in them, and its memory. A game adds numbers of its own with the Server's `status` option, `server => [{ label: 'deepest dig', value: 42 }]`, and they show on its card as they are. A game that doesn't answer it still gets its light, from any answer on its port.
+- **Its numbers** come from `GET /.well-known/web-game`, which every game on [web-game-framework](https://github.com/fatlard1993/web-game-framework) answers: how many have it open right now, the games going and the players in them, its memory, and each room going (see The TV). A game adds numbers of its own with the Server's `status` option, `server => [{ label: 'deepest dig', value: 42 }]`, and they show on its card as they are. A game that doesn't answer it still gets its light, from any answer on its port.
+
+## The TV
+
+Each game's card lists its rooms as they go, from the same status report: a room's name, its players, **Watch** to watch it on this device, and, when the hub has a TV, **On the TV** to put it on the big screen. Anyone on the LAN can do either; neither takes the admin. The TV only ever shows a room's own watch screen on the game's own address, never a page the request names.
+
+The TV is whatever screen the hub's machine shows, and `MOTHER_HUB_TV` is the command that opens a page there: its words split on spaces, with the page's address in place of `{url}`, or after them all when there's no `{url}`. Without it, cards have no **On the TV**. On the htpc, where the hub runs as a systemd user unit with no display of its own, the command names the X display, and runs the browser in a scope of its own, so restarting the hub doesn't close it, while the hub still hears if it fails to start:
+
+```sh
+MOTHER_HUB_TV="systemd-run --user --scope --quiet env DISPLAY=:0 chromium --kiosk {url}"
+```
+
+A browser that's still running three seconds later, or that handed the page to one already open and exited cleanly, has opened it; a command that fails in that time says why on the card.
+
+A game on the framework lists its rooms by itself, linked to `#/watch/<room>`; one whose watch screen is elsewhere gives the Server its path as the `watch` option, or `watch: false` when it has none, and its rooms are listed without **Watch** or **On the TV**.
 
 ## Hosting for paude
 

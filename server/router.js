@@ -5,6 +5,7 @@ import { requestMatch, sameOrigin, serveApp, ValidationError, withErrors } from 
 
 import { findCandidates } from './detect';
 import { forPlayer, hubForPlayer } from './roles';
+import { createTv, watchUrl } from './tv';
 
 const ACTIONS = ['turnOn', 'turnOff', 'restart', 'update', 'check', 'reset', 'expose', 'conceal'];
 
@@ -43,7 +44,7 @@ const jsonObject = async request => {
 	return body;
 };
 
-export const createRouter = ({ hub, auth, projectsRoot, pageRoot = 'client/build' }) => {
+export const createRouter = ({ hub, auth, projectsRoot, pageRoot = 'client/build', tv = createTv() }) => {
 	const session = async (request, server) => {
 		if (requestMatch('GET', '/api/session', request)) {
 			const admin = auth.isLoggedIn(request);
@@ -115,11 +116,29 @@ export const createRouter = ({ hub, auth, projectsRoot, pageRoot = 'client/build
 		}
 	};
 
-	// What a player may have: the games as a player sees them, and their cards' pictures. The rest of /api is the admin's.
+	// A room of a game put on the TV, for anyone on the couch: only ever the game's own screen for watching it
+	const watching = async request => {
+		const match = requestMatch('POST', '/api/games/:id/tv', request);
+
+		if (!match) return;
+
+		const { room } = await jsonObject(request);
+
+		await tv.open(watchUrl(await hub.get(match.id), room));
+
+		return new Response(null, { status: 204 });
+	};
+
+	// What a player may have: the games as a player sees them, their cards' pictures, and the TV. The rest of /api is
+	// the admin's.
 	const playerApi = async request => {
 		let match;
 
-		if (requestMatch('GET', '/api/hub', request)) return Response.json(hubForPlayer(hub.hub()));
+		if (requestMatch('GET', '/api/hub', request))
+			return Response.json({ ...hubForPlayer(hub.hub()), tv: tv.configured });
+
+		const watched = await watching(request);
+		if (watched) return watched;
 
 		if (requestMatch('GET', '/api/games', request)) return Response.json((await hub.list()).map(forPlayer));
 
@@ -132,7 +151,10 @@ export const createRouter = ({ hub, auth, projectsRoot, pageRoot = 'client/build
 	const api = async request => {
 		let match;
 
-		if (requestMatch('GET', '/api/hub', request)) return Response.json(hub.hub());
+		if (requestMatch('GET', '/api/hub', request)) return Response.json({ ...hub.hub(), tv: tv.configured });
+
+		const watched = await watching(request);
+		if (watched) return watched;
 
 		if (requestMatch('GET', '/api/games', request)) return Response.json(await hub.list());
 
