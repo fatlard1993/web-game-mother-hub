@@ -21,7 +21,9 @@ export const createPaude = ({ url, token = null, tokenFile = null, browserUrl = 
 				body: body && JSON.stringify(body),
 			});
 		} catch (error) {
-			throw new Error(error.code === 'ENOENT' ? `No paude token at ${tokenFile}` : `paude isn't answering at ${base}`);
+			throw new Error(error.code === 'ENOENT' ? `No paude token at ${tokenFile}` : `paude isn't answering at ${base}`, {
+				cause: error,
+			});
 		}
 
 		if (!response.ok) throw new Error(`paude said ${response.status}: ${(await response.text()).trim()}`);

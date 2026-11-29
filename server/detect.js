@@ -41,7 +41,7 @@ const scriptDatabases = scripts =>
 // `path.join(os.homedir(), '.humanity.json')`
 const serverDatabases = async root => {
 	const serverDir = path.join(root, 'server');
-	let files = [];
+	let files;
 
 	try {
 		files = (await readdir(serverDir)).filter(file => file.endsWith('.js') && !file.endsWith('.test.js'));
@@ -125,7 +125,7 @@ const looksLikeGame = (pkg, dir) =>
 
 // The folders under the projects root that look like games, for the add dialog to offer
 export const findCandidates = async (projectsRoot, known = [], self = path.resolve(import.meta.dir, '..')) => {
-	let entries = [];
+	let entries;
 
 	try {
 		entries = await readdir(projectsRoot, { withFileTypes: true });
