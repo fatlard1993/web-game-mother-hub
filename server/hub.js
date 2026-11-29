@@ -27,8 +27,8 @@ const DISCOVER_MS = 30_000;
 const START_WAIT_MS = 30_000;
 // The live picture's path among a game's pictures, for choosing it as the cover
 export const LIVE = 'live';
-// What web-game-framework's Server answers with its status (its STATUS_PATH)
-const STATUS_PATH = '/.well-known/web-game';
+// Where a game on web-game-framework says how it's doing: the framework's own constant, so the two can't drift
+import { STATUS_PATH } from '@vanilla-bean/web-game-framework/core/status';
 
 class BusyError extends Error {
 	status = 409;

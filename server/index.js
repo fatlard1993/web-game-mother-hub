@@ -5,6 +5,7 @@ import os from 'os';
 import path from 'path';
 
 import { buildClient, devConsole, handleExit, openDatabase, serve } from '@vanilla-bean/components/app';
+import { isStatus } from '@vanilla-bean/web-game-framework/core/status';
 import Argi from 'argi-cli';
 
 import { createAuth } from './auth';
@@ -148,7 +149,8 @@ const probe = async (url, timeout) => {
 		});
 		const report = response.ok ? await response.json().catch(() => null) : null;
 
-		return { ok: response.status < 500, report: report && typeof report === 'object' ? report : null };
+		// A report is a game's status in the framework's shape; anything else answering there only says it's up
+		return { ok: response.status < 500, report: isStatus(report) ? report : null };
 	} catch {
 		return { ok: false };
 	}
