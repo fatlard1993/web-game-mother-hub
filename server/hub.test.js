@@ -157,6 +157,31 @@ describe('adding', () => {
 		});
 	});
 
+	test('a game that says how it runs in its package.json is taken at its word', async () => {
+		const dir = path.join(root, 'moon');
+
+		await mkdir(dir, { recursive: true });
+		await writeFile(
+			path.join(dir, 'package.json'),
+			JSON.stringify({
+				name: 'moon-game',
+				scripts: { start: 'bun x', build: 'vbc-build' },
+				webGame: { title: 'Moon Game', entry: 'app.js', portVia: 'flag', port: 4321, database: 'saves/all.json' },
+			}),
+		);
+		const { hub } = setup();
+
+		const game = await hub.add({ dir });
+
+		expect(game).toMatchObject({
+			name: 'Moon Game',
+			entry: 'app.js',
+			portVia: 'flag',
+			port: 4321,
+			databases: [path.join(dir, 'saves/all.json')],
+		});
+	});
+
 	test('two games on one port are refused', async () => {
 		const scripts = { 'service:enable': 'vbc-service enable --port 1040' };
 		const { hub } = setup();

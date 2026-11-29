@@ -5,7 +5,9 @@ import path from 'path';
 
 import { ValidationError } from '@vanilla-bean/components/app';
 
-// Two shapes of game run here, and how each takes its port and keeps its saves is read from the game itself:
+// A game says how it runs in its package.json, as web-game-framework scaffolds it:
+//   "webGame": { "title", "entry", "portVia": "env" or "flag", "port", "database" }
+// and what it says is taken first. One that says nothing is read from its scripts and source, as one of two shapes:
 // - a house app (void-driller, humanity): `bun server/index.js --port N`, its save file named by its `db:clean` script
 //   and its usual port by its `service:enable` script
 // - a web-game-framework scaffold (the arcade's games): `bun server.js` with PORT set, saving to ./data/games.json
@@ -74,6 +76,7 @@ export const detectGame = async dir => {
 
 	if (!pkg) throw new ValidationError(`No package.json in ${root}`);
 	if (!pkg.scripts?.start) throw new ValidationError(`${root} has no start script, so there's nothing to run`);
+	if (pkg.webGame) return declaredGame(root, pkg);
 
 	const scaffold = !existsSync(path.join(root, 'server/index.js')) && existsSync(path.join(root, 'server.js'));
 
@@ -91,10 +94,31 @@ export const detectGame = async dir => {
 	};
 };
 
-// Built on the framework, made by paude's arcade, keeping a save file to clean, or saying it's a game
+// What a game declared of itself, in its package.json's webGame
+const declaredGame = (root, pkg) => {
+	const { title, entry = 'server.js', portVia = 'env', port, database } = pkg.webGame;
+
+	return {
+		id: gameId(path.basename(root)),
+		name: title || titleCase(pkg.name?.replace(/^@[^/]+\//, '') || path.basename(root)),
+		dir: root,
+		entry,
+		portVia: portVia === 'flag' ? 'flag' : 'env',
+		port: Number(port) || null,
+		databases: [database]
+			.flat()
+			.filter(Boolean)
+			.map(file => path.resolve(root, expandHome(file))),
+		hasBuild: !!pkg.scripts.build,
+	};
+};
+
+// Says it's a game, built on the framework, made by paude's arcade, keeping a save file to clean, or described as one
 const looksLikeGame = (pkg, dir) =>
 	!!pkg?.scripts?.start &&
-	(!!pkg.dependencies?.['@fatlard1993/web-game-framework'] ||
+	(!!pkg.webGame ||
+		!!pkg.dependencies?.['@vanilla-bean/web-game-framework'] ||
+		!!pkg.dependencies?.['@fatlard1993/web-game-framework'] ||
 		existsSync(path.join(dir, '.paude-arcade.json')) ||
 		!!pkg.scripts['db:clean'] ||
 		/\bgame\b/i.test(pkg.description ?? ''));
