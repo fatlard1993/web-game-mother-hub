@@ -329,15 +329,24 @@ describe('exposing', () => {
 		);
 	});
 
-	test('runs out of slots plainly', async () => {
+	test('a closed game keeps its slot, so running out says to forget one, and forgetting one frees it', async () => {
 		const { hub } = setup({ exposure: { slots: 1 } });
 		const one = await hub.add({ dir: await makeGame('one') });
 		const two = await hub.add({ dir: await makeGame('two') });
 
 		await hub.expose(one.id).done;
+		await hub.conceal(one.id).done;
+
 		const operation = await hub.expose(two.id).done;
 
-		expect(operation.error).toContain('All 1 public ports are in use');
+		expect(operation.ok).toBe(false);
+		expect(operation.error).toBe(
+			'All 1 public ports are taken, and a closed game keeps its own; Forget a game that has one to free it',
+		);
+
+		await hub.forget(one.id);
+
+		expect((await hub.expose(two.id).done).ok).toBe(true);
 	});
 
 	test('without the VPS configured, exposing explains what it needs', async () => {

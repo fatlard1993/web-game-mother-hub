@@ -79,7 +79,11 @@ const { options } = new Argi({
 			defaultValue: env.MOTHER_HUB_UPDATE_AT || '04:00',
 			description: 'When, each night (HH:MM), the games set to update themselves are updated',
 		},
-		slots: { type: 'number', defaultValue: 8, description: 'How many games can be exposed at once' },
+		slots: {
+			type: 'number',
+			defaultValue: 8,
+			description: 'How many games can have a public port, which each keeps until forgotten',
+		},
 		tv: {
 			type: 'string',
 			defaultValue: env.MOTHER_HUB_TV,

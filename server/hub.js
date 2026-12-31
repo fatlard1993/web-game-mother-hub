@@ -797,7 +797,10 @@ export const createHub = ({
 					const taken = new Set(Object.values(games()).map(other => other.exposeSlot));
 					const slot = Array.from({ length: exposure.slots }, (_, index) => index + 1).find(n => !taken.has(n));
 
-					if (!slot) throw new Error(`All ${exposure.slots} public ports are in use; close another game first`);
+					if (!slot)
+						throw new Error(
+							`All ${exposure.slots} public ports are taken, and a closed game keeps its own; Forget a game that has one to free it`,
+						);
 
 					// Kept for good, so a game's public address is the same every game night
 					record.exposeSlot = slot;

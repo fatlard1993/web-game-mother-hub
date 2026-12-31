@@ -91,4 +91,4 @@ systemctl --user stop 'mother-hub-tunnel-*'
 
 ## How many at once
 
-A game takes one of eight slots the first time it's opened (`--slots` changes the number) and **keeps it after it's closed**, which is why its address stays the same. When every slot is taken, another game can't be opened until you **Forget** one that has a slot. Closing one isn't enough, whatever the message says. A game you forget can be added back, and may get a different address.
+A game takes one of eight slots the first time it's opened (`--slots` changes the number) and **keeps it after it's closed**, which is why its address stays the same. When every slot is taken, another game can't be opened until you **Forget** one that has a slot. Closing one isn't enough. A game you forget can be added back, and may get a different address.
