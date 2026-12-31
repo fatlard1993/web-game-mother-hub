@@ -22,6 +22,7 @@
 		"build:clean": "rm -rf ./client/build/",
 		"start": "NODE_ENV=production bun server/index.js",
 		"dev": "NODE_ENV=development bun --hot server/index.js",
+		"screenshots": "bun scripts/screenshots.js",
 		"test": "bun test",
 		"lint": "bun --bun eslint",
 		"lint:fix": "bun --bun eslint --fix",
@@ -48,6 +49,7 @@
 		"eslint-plugin-testing-library": "^7.16.3",
 		"eslint-plugin-write-good-comments": "^0.2.0",
 		"globals": "^17.14.0",
-		"prettier": "3.10.1"
+		"prettier": "3.10.1",
+		"puppeteer-core": "^26.3.0"
 	}
 }
